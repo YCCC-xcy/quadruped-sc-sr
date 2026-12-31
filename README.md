@@ -3,9 +3,9 @@
 **四足机器人全向行走、失衡恢复与双向策略切换**
 *Proprioceptive locomotion, recovery and counterfactual switching for quadrupeds.*
 
-[观看完整演示 · 4:56](https://raw.githubusercontent.com/YCCC-xcy/quadruped-sc-sr/main/media/showcase.mp4) · [实验结果与限制](docs/RESULTS.md) · [复现指南](docs/REPRODUCE.md) · [上游来源](THIRD_PARTY_NOTICES.md)
+[观看高清演示 · 1:24 (1080p)](https://raw.githubusercontent.com/YCCC-xcy/quadruped-sc-sr/main/media/showcase.mp4) · [实验结果与限制](docs/RESULTS.md) · [复现指南](docs/REPRODUCE.md) · [上游来源](THIRD_PARTY_NOTICES.md)
 
-[![侧向上梯、翻滚自起、仿真控制权交接](media/preview.gif)](https://raw.githubusercontent.com/YCCC-xcy/quadruped-sc-sr/main/media/showcase.mp4)
+[![倒退盲爬高梯、强外力抢救、碎块翻滚自起与仿真控制权交接](media/preview.gif)](https://raw.githubusercontent.com/YCCC-xcy/quadruped-sc-sr/main/media/showcase.mp4)
 
 机器人正在抬头。它可能在正常跨越台阶，也可能正失去支撑。如何判断这时该继续行走、立即抢救，还是等一拍？恢复策略把身体撑起来之后，行走策略能否接稳并继续移动？
 
@@ -50,7 +50,7 @@ bash tools/smoke.sh runs/first
 | 任务与课程 | [18 × 9 扫描](sc_scan.py) · [持续受阻和力矩](sc_costs.py) · [楼梯路径与入口判定](stairs.py) · [混合斜面和方块](terrain.py) |
 | 策略协作 | [Go2 参数与物理接口](go2_env.py) · [分叉与训练](go2.py) · [标签规则](labels.py) · [投票与回中](switching.py) · [独立评测](evaluate.py) |
 | 单轴系统辨识 | [延迟剖面、最小二乘与 CMA-ES](sysid.py) · [C++ 中点积分](torque_ode.cpp) · [CSV 格式](docs/PORTABLE.md#系统辨识) |
-| 视频章节 | 00:58 连续上下楼，01:22 倒退与侧移，02:05 混合地形，02:27 抗扰与自起，03:29 反事实训练，03:51 连续交接仿真，04:12 同一状态四向起步。[中文字幕](media/zh.srt) |
+| 视频章节 | 00:00 盲爬与抗扰高光，00:13 全向盲走与混合地形，00:29 动态补步与翻身自起，00:44 反事实分叉监督，00:52 连续交接仿真，01:04 同态四向起步，01:10 误触对照与复现入口。[中文字幕](media/zh.srt) |
 
 ## 引用与许可
 
