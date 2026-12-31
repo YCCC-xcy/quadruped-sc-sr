@@ -1,0 +1,318 @@
+{
+  "commands": {
+    "dynamic_fraction": 0.2,
+    "dynamic_stop": 0.4,
+    "dynamic_zero_yaw": 0.75,
+    "forward_heading_range": [
+      -0.4,
+      0.4
+    ],
+    "forward_ranges": [
+      [
+        0.7,
+        1.1
+      ],
+      [
+        0.0,
+        0.0
+      ],
+      [
+        -0.3,
+        0.3
+      ]
+    ],
+    "heading_command": true,
+    "heading_control_stiffness": 0.5,
+    "heading_range": [
+      -3.14,
+      3.14
+    ],
+    "initial_ranges": [
+      [
+        -1.0,
+        1.0
+      ],
+      [
+        -1.0,
+        1.0
+      ],
+      [
+        -2.0,
+        2.0
+      ]
+    ],
+    "parkour": false,
+    "reference_steps_per_iteration": 1,
+    "rel_forward_envs": 0.2,
+    "rel_heading_envs": 1.0,
+    "rel_standing_envs": 0.1,
+    "resampling_time": [
+      4.0,
+      12.0
+    ],
+    "stages": [],
+    "zero_probability_end": 0.1,
+    "zero_probability_iterations": 1,
+    "zero_probability_start": 0.1,
+    "zero_velocity_threshold": 0.2,
+    "motion_limits": [
+      1.5,
+      3.0,
+      3.0,
+      6.0
+    ],
+    "motion_durations": [
+      0.08,
+      0.35,
+      1.0,
+      3.0,
+      8.0
+    ],
+    "motion_rate_probability": 0.12,
+    "guided_speed_range": [
+      0.5,
+      1.0
+    ]
+  },
+  "algo": {
+    "action_grad_clip_multiplier": 5.0,
+    "action_noise": 0.3,
+    "actor_hidden": [
+      512,
+      256,
+      128
+    ],
+    "actor_lr_scale": 4.0,
+    "actor_optimizer": "muon_adam",
+    "actor_ramp_iterations": 500,
+    "collect_det_frac": 0.25,
+    "collect_steps": 2.5,
+    "compile_backend": "inductor",
+    "compile_imagination": true,
+    "critic_epochs": 5,
+    "critic_hidden": [
+      512,
+      256,
+      128
+    ],
+    "critic_minibatches": 4,
+    "critic_warmup_iterations": 500,
+    "driver_fade": [
+      1000000000,
+      1000000000
+    ],
+    "driver_frac": 0.25,
+    "event_head_hidden": [
+      256,
+      128
+    ],
+    "expert_frac": 0.0,
+    "gamma": 0.99,
+    "grad_clip": 1.0,
+    "grad_clip_element": 0.1,
+    "height_encoder_hidden": [
+      64,
+      32
+    ],
+    "height_latent_dim": 32,
+    "horizon": 32,
+    "imag_batch": 2048,
+    "lam": 0.95,
+    "learning_rate": 0.0004,
+    "lr_decay_iterations": 10000,
+    "lr_final_frac": 0.03,
+    "muon_weight_decay": 0.1,
+    "prop_encoder_hidden": [
+      256,
+      128
+    ],
+    "prop_latent_dim": 64,
+    "replay_capacity": 1000,
+    "velocity_loss_coef": 1.0,
+    "warmup_iterations": 26850,
+    "wm_batch": 2048,
+    "wm_hidden": [
+      1024,
+      1024,
+      1024
+    ],
+    "wm_optimizer": "muon_adam",
+    "wm_updates": 5,
+    "wm_window": 8
+  },
+  "reward": {
+    "base_contact_threshold": 5.0,
+    "block_force_start_n": 10.0,
+    "block_force_full_n": 40.0,
+    "block_min_speed": 0.2,
+    "block_tau_s": 0.1,
+    "command_threshold": 0.1,
+    "contact_force_threshold": 1.0,
+    "contact_time_variance_clip": 0.5,
+    "fall_angle": 1.5,
+    "fall_softness_deg": 5.0,
+    "feet_air_time_threshold": 0.5,
+    "foot_slip_command_threshold": 0.1,
+    "gap_pit_depth_m": 0.25,
+    "gap_pit_softness_m": 0.05,
+    "scales": {
+      "action_rate_l2": -0.1,
+      "action_smoothness_l2": -0.01,
+      "ang_vel_xy_l2": -0.05,
+      "body_orientation_l2": -0.1,
+      "feet_air_time": 0.5,
+      "feet_air_time_variance": -0.1,
+      "feet_slide": -0.025,
+      "feet_stumble": -1.0,
+      "foot_slip": -0.1,
+      "heading_cos": 0.5,
+      "is_alive": 0.1,
+      "joint_acc_l2": -2.5e-07,
+      "joint_deviation_l2": -0.0025,
+      "joint_hip_deviation_l2": -0.2,
+      "joint_pos_limits": -10.0,
+      "joint_power_l1": -2e-05,
+      "joint_torques_l2_soft_limit": -0.0001,
+      "lin_vel_z_l2": -1.0,
+      "stand_still": -2.0,
+      "stand_still_joint_vel_l2": -0.1,
+      "sustained_block": -0.5,
+      "straight_yaw_huber": -0.5,
+      "termination_penalty": -100.0,
+      "track_ang_vel_z_exp": 1.0,
+      "track_lin_vel_xy_exp": 1.5,
+      "undesired_contacts": -1.0
+    },
+    "speed_soft_ratio": 0.85,
+    "stand_still_lin_vel_huber_delta": 0.01,
+    "stand_still_settled_speed": 0.25,
+    "straight_yaw_command_threshold": 0.05,
+    "straight_yaw_huber_delta": 0.01,
+    "stumble_ratio": 4.0,
+    "torque_cost_mode": "applied_fraction",
+    "torque_excess_unit_nm": 50.0,
+    "torque_clip": 50.0,
+    "torque_hard_factor": 0.95,
+    "torque_over_hard_scale": 25.0,
+    "torque_over_soft_scale": 50.0,
+    "torque_soft_factor": 0.8,
+    "tracking_angular_variance": 0.1,
+    "tracking_linear_variance": 0.25,
+    "motion_precision": 0.2,
+    "motion_relative": 0.2,
+    "motion_floor": 0.1,
+    "motion_stable_speed": 0.08,
+    "motion_stable_rp": 0.2,
+    "motion_stable_yaw": 0.15,
+    "motion_dwell": 0.16,
+    "motion_rise": 0.16
+  },
+  "noise": {
+    "add_noise": true,
+    "noise_level": 1.15,
+    "noise_scales": {
+      "base_ang_vel": 0.1,
+      "joint_pos": 0.01,
+      "joint_vel": 1.5,
+      "projected_gravity": 0.05
+    }
+  },
+  "terrain": {
+    "asset_path": "",
+    "body_probes": true,
+    "core_rows": 8,
+    "curriculum": true,
+    "field_half_m": 6.5,
+    "field_resolution_m": 0.02,
+    "max_init_level": 0,
+    "mode": "rough",
+    "num_cols": 29,
+    "outer_flat_width_m": 20.0,
+    "patch_size_m": [
+      10.8,
+      10.8
+    ],
+    "privileged_rear_columns": 0,
+    "probes_wm_only": false,
+    "scan_layout": "body_centered_v1",
+    "scan_forward_offset_m": 0.0,
+    "scan_height_offset_m": 0.25,
+    "scan_resolution_m": 0.1,
+    "scan_size_m": [
+      2.9,
+      1.1
+    ],
+    "seed": null,
+    "stair_seed": 122404,
+    "stair_bands_cm": [
+      [
+        5.0,
+        8.0
+      ],
+      [
+        8.0,
+        12.0
+      ],
+      [
+        12.0,
+        15.0
+      ],
+      [
+        15.0,
+        18.0
+      ],
+      [
+        18.0,
+        20.0
+      ],
+      [
+        20.0,
+        22.0
+      ],
+      [
+        22.0,
+        24.0
+      ],
+      [
+        24.0,
+        25.0
+      ]
+    ],
+    "tread_cm": [
+      20.0,
+      35.0
+    ],
+    "risers": [
+      4,
+      10
+    ],
+    "platform_width_m": [
+      3.0,
+      3.4
+    ],
+    "flight_width_m": [
+      2.0,
+      3.4
+    ],
+    "apron_m": 1.85,
+    "spawn_safe_radius": 0.74,
+    "terrain_shares": [
+      0.25,
+      0.25,
+      0.25,
+      0.1,
+      0.15
+    ],
+    "four_share": 0.56,
+    "four_columns": 6,
+    "single_columns": 4,
+    "guided_share": 0.8,
+    "up_share": 0.6,
+    "nonflat_dynamic_share": 0.6,
+    "probe_shares": [
+      0.1,
+      0.18,
+      0.14
+    ]
+  }
+}
