@@ -1,0 +1,1 @@
+{"algo":{"replay_capacity":64,"collect_steps":3.0,"wm_batch":16,"wm_updates":1,"imag_batch":16,"horizon":4,"critic_warmup_iterations":0,"actor_ramp_iterations":1,"compile_imagination":false,"critic_epochs":1,"critic_minibatches":2},"runner":{"wm_compile":false,"cuda_graph":false,"actor_bf16":false,"wm_bf16":false,"driver":{"frac":0.0}}}

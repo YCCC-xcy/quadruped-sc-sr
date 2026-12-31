@@ -21,4 +21,9 @@ __pycache__/
 *.key
 local/
 runs/
-assets/
+/assets/
+supermimic/src/assets/robots/go2/xmls/
+logs/
+outputs/
+*.safetensors
+weights/

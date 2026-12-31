@@ -1,64 +1,57 @@
 # Quadruped SC + SR
 
-**四足机器人的全向行走、失衡恢复与双向切换**
+**四足机器人全向行走、失衡恢复与双向策略切换**
+*Proprioceptive locomotion, recovery and counterfactual switching for quadrupeds.*
 
-机器人上楼和即将跌倒时都可能大幅抬头。此时继续行走会怎样？立刻切到恢复策略会怎样？这个项目在仿真中保存同一个物理状态，分别执行这些选择，用后续结果训练两只切换器。恢复阶段还需要判断何时可以交回，让机器人接住新指令，继续行走并停稳。
+[观看完整演示 · 4:56](https://raw.githubusercontent.com/YCCC-xcy/quadruped-sc-sr/main/media/showcase.mp4) · [实验结果与限制](docs/RESULTS.md) · [复现指南](docs/REPRODUCE.md) · [上游来源](THIRD_PARTY_NOTICES.md)
 
-```text
-                 接管判别器  ·  423 → 1
-             ┌───────────────────────────►
-     行走策略 SC                         恢复策略 SR
-     47 × 10 → 12                      42 × 10 → 12
-             ◄───────────────────────────┘
-                 交回判别器  ·  420 → 1
-```
+[![侧向上梯、翻滚自起、仿真控制权交接](media/preview.gif)](https://raw.githubusercontent.com/YCCC-xcy/quadruped-sc-sr/main/media/showcase.mp4)
 
-## 十分钟内检查接口
+机器人正在抬头。它可能在正常跨越台阶，也可能正失去支撑。如何判断这时该继续行走、立即抢救，还是等一拍？恢复策略把身体撑起来之后，行走策略能否接稳并继续移动？
 
-在 Linux、Python 3.11 和带 C++17 支持的 g++ 环境中，从仓库根目录运行。合成测试只用 CPU。
+本项目将这两个决定分开学习。训练时，从同一物理状态分出多条未来轨迹，比较失稳、机械负荷、动作调整、进度和时间。运行时，两只判别器只使用此刻可获得的信息。
+
+| 模块 | 输入与输出 | 训练方法 |
+|---|---|---|
+| [SC 行走](supermimic/agents/supermimic) | 10 × 47 帧内特征 → 12 维关节动作 | 真实仿真转移训练世界模型，短时可微展开更新策略与价值网络。高程供训练使用，Actor 运行时遮蔽 |
+| [SR 恢复](sr.py) | 10 × 42 → 12 维当前位置残差 | [分阶段奖励](sr_reward.py)和[带站立教师的 PPO](sr_ppo.py)，动态补步、落地缓冲和翻身起立共用一个 Actor |
+| [接管判别器](gates.py) | 420 维本体历史 + 3 维运动指令 → 接管分数 | 比较 SC 自救、立即接入 SR、延迟 1 或 3 拍接入 |
+| [交回判别器](gates.py) | 420 维本体历史 → 交回分数 | 比较现在交回与延后交回，验证零速接住、四向起步及制动 |
+
+## 先跑一次完整流程
+
+Linux x86_64，Python 3.11，Git 和 g++。首次安装需要联网和足够的依赖下载空间。训练脚本默认写入新目录。
 
 ```bash
-python3 -m venv .venv
+git clone https://github.com/YCCC-xcy/quadruped-sc-sr.git
+cd quadruped-sc-sr
+python3.11 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements.txt
-python test_pipeline.py
-python sysid.py
-python train.py sc --steps 2 --out local/sc.pt
+python -m pip install -r requirements-research.txt
+python tools/fetch_go2.py
+bash tools/smoke.sh runs/first
 ```
 
-八项测试覆盖历史编码扩容、SC 模型与策略更新、SR 分组 PPO、双门控训练与数据隔离、反事实标签、切换时序、地形与代价、执行器辨识。最后一条命令使用合成张量检查优化流程。产出的参数仅供软件验证。
+脚本使用 CPU 依次执行软件自检、辨识、Go2 平地 SC 训练与续训、粗糙地形 SC 训练、SR 更新、同状态分叉、双判别器训练和配对评测。查看 `runs/first/joint/results.json`、`continued/results.json` 和 `stairs.json`。只想了解数值算法时，可用 [独立张量示例](docs/PORTABLE.md)。
 
-## 从哪里读代码
+**复现范围。** 演示和下列指标来自原研究平台。公开工程提供可执行的 Go2 移植和另行获取的公开资产。仓库不含原机型描述、原始数据、部署栈或预训练权重。短跑验证软件路径，极少的更新会产生明显失败和单类标签。请勿将这些检查点用于实机。
 
-| 模块 | 入口 | 关键问题 |
-| --- | --- | --- |
-| SC | [策略与扩容](sc.py) · [训练](sc_train.py) · [配置摘录](sc_config.json) | 十帧历史按观测项重排，左右镜像共享编码器，部署时高程支路置零 |
-| 行走任务 | [受阻、力矩和速度](sc_costs.py) · [路线](sc_routes.py) · [高程采样](sc_scan.py) | 区分碰沿与持续受阻，保留方向变化、停车和起步的时间结构 |
-| 地形 | [直梯](stairs.py) · [混合网格](terrain.py) | 在 24 个朝向扇区采样，区分正面斜入与侧切，用承重轨迹复核实际入口 |
-| SR | [策略](sr.py) · [PPO](sr_ppo.py) · [阶段奖励](sr_reward.py) · [配置摘录](sr_config.json) | 同一个 Actor 处理快救、缓冲、翻身、自起和支撑调整 |
-| 双向切换 | [分叉](branches.py) · [标签](labels.py) · [训练](gates.py) · [时序](switching.py) | 严重失稳优先于连续代价，训练与校准按同源前缀隔离 |
-| 执行器系统辨识 | [拟合与整圈回归](sysid.py) · [中点积分内核](torque_ode.cpp) | 在关节输出端联合估计惯量、黏性阻尼、库仑摩擦和等效延迟 |
+## 实验速览
 
-## 接入自己的仿真环境
+- **全向行走**　固定直梯仿真 288/288 登顶并停稳，其中 260/288 无反复卡脚。无卡允许单次碰撞。
+- **倒地自起**　480 个落稳初态全部在 6 秒内达到连续站稳。两版 SR 相比，首次连续站稳中位时间从 2.14 秒缩短至 1.94 秒。
+- **双向切换**　284 条正常楼梯轨迹的首次误触从 89 条降到 2 条。另一个 336 起点闭环测试里，任务通过数从 277 降至 260。保留两套门控对照，详见[独立评测](docs/RESULTS.md)。
 
-[示例适配器](example.py) 演示张量接口。[训练入口](train.py) 用 `--adapter my_adapter` 加载本地 Python 模块。只加载自己信任的模块与权重。测试中的关节几何、力矩上限和数据都是演示假设。
+## 项目导航
 
-- **SC** 提供 `batch(policy, index, device)` 和可微的 `reward(h,a,next_h,v,forces,tau)`。批次前两维为时间、环境。监督使用当前速度与下一拍速度两个目标，截断时用复位前的末帧计算动力学损失。跨越复位的历史由新初态替换。部署输入按时间从旧到新，每帧为角速度、投影重力、三维指令、关节偏移、关节速度、上一拍目标及相对航向的正余弦。
-- **SR** 提供 `recovery(cfg,device)`，返回向量环境、冻结教师与 [Geometry](geometry.py)。环境实现 `privileged`、`advice`、`step`、`reset_done`。Actor 使用每帧 42 维本体观测，Critic 另用 26 维仿真信息。此配方用于续训，使用 `python train.py sr --adapter my_adapter --start local/parent.pt --steps 100 --out local/sr.pt`。父档需要 actor、critic 和 logstd，优化器恢复要求参数组相容。
-- **判别器** 提供 `geometry()` 与两份按方向独立准备的 NPZ。用 `python train.py take --adapter my_adapter --labels local/take.npz --out local/take.pt`。交回侧把 take 换成 back。每份含 x、y、weight、split、uid，x 的宽度分别为 423 和 420，后四项均为一维。split 只含 train 和 cal，uid 为来源字符串。测试集独立保留。用 `--start` 接续同结构 gate。没有父档时仅用于接口实验，尤其应先预训练交回器表征再冻结首层。
-- **分叉与评估** 适配器需提供物理快照、恢复、日志和控制器接口。保存滤波器、执行器队列、上一拍目标、剩余扰动与历史。接管比较继续、立即和延后干预。交回评估零速承接、四向起步、制动和再次失衡。真正的交接成功率要在独立起点上执行完整闭环。
+| 想看什么 | 建议入口 |
+|---|---|
+| 可微世界模型与优化器 | [模型](supermimic/agents/supermimic/world_model.py) · [想象展开](supermimic/agents/supermimic/imagine.py) · [Muon + Adam](supermimic/agents/supermimic/optim.py) · [回放](supermimic/agents/supermimic/buffer.py) |
+| 任务与课程 | [18 × 9 扫描](sc_scan.py) · [持续受阻和力矩](sc_costs.py) · [楼梯路径与入口判定](stairs.py) · [混合斜面和方块](terrain.py) |
+| 策略协作 | [Go2 参数与物理接口](go2_env.py) · [分叉与训练](go2.py) · [标签规则](labels.py) · [投票与回中](switching.py) · [独立评测](evaluate.py) |
+| 单轴系统辨识 | [延迟剖面、最小二乘与 CMA-ES](sysid.py) · [C++ 中点积分](torque_ode.cpp) · [CSV 格式](docs/PORTABLE.md#系统辨识) |
+| 视频章节 | 00:58 连续上下楼，01:22 倒退与侧移，02:05 混合地形，02:27 抗扰与自起，03:29 反事实训练，03:51 连续交接仿真，04:12 同一状态四向起步。[中文字幕](media/zh.srt) |
 
-## 系统辨识
+## 引用与许可
 
-模型为 `J q̈ + b q̇ + c tanh(q̇ / v_s) = τ(t − d)`。输入是连续关节角，采用弧度、秒、牛米。回放器按 500 Hz 更新 PD，用 1 ms 中点法积分。示例使用固定 20 Nm 夹限、150 Hz 速度滤波与零初速，需要按实际采样和执行器重新配置。这里的等效延迟不能直接叠加到已计时的观测与发布链路上。
-
-```bash
-python sysid.py --method cma
-python sysid.py --train local/fit1.csv local/fit2.csv --test local/heldout.csv
-```
-
-CSV 每行对应一拍。字段为 t_rel_s、pd_ns、rx_ns、tx_ns、q_ref_rad、v_ref_rad_s、kp、kd、q_rad、dq_rad_s、tau_cmd_nm、tau_meas_proxy_nm、phase。默认对整数毫秒延迟做剖面搜索，每档拟合三个连续参数。整圈稳态回归可单独调用 `analyze_constant_velocity_ramps`。无文件时，用同一内核生成两种频率的虚拟轨迹，只验证软件数值闭合。
-
-## 复现边界
-
-本仓库整理个人实现和训练配置，保留四个网络的输入输出及核心训练逻辑。SC 训练器针对公开接口重新实现，使用观测增量预测、外供高程序列与 Adam。配置摘录同时保留研究时的 Muon + Adam 等选项，示例不消费全部实验参数。原并行物理环境、专用底层、完整世界模型训练框架、机器人描述及网格、实测轨迹、标定与训练权重均未分发。完整训练需要自行接入模型、数据和环境。代码没有硬件通信入口。
+欢迎基于 [CITATION.cff](CITATION.cff) 引用本项目，并按实际使用内容引用上游工作。原创代码采用 [MIT](LICENSE)。SuperMimic、PROOF、Z_RL、MjLab 等来源、修改和许可保留在 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。展示媒体单独保留权利。

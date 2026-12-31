@@ -1,0 +1,43 @@
+# Modified for the SC + SR Go2 research port (YCCC-xcy, 2026).
+# Copyright (c) 2026-2027 zh
+"""
+内容：
+    启动 Go2 SuperMimic 训练，仅接受本项目保留的任务标识。
+
+用法：
+    python scripts/train.py Unitree-Go2-SuperMimic-Flat --device cuda:0 --num-envs 4096
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+import sys
+
+# 直接执行脚本时也从当前项目导入任务。
+if __package__ in {None, ""}:
+    sys.path[:0] = [str(Path(__file__).resolve().parents[j]) for j in (1, 2)]
+
+
+def _print_help(stream) -> None:
+    """显示项目当前支持的训练任务。"""
+    from src.tasks.locomotion.go2_supermimic.config.train_cfg import ALL_TASKS
+
+    print(f"usage: {sys.argv[0]} <TASK> [OPTIONS]", file=stream)
+    print(f"Run '{sys.argv[0]} <TASK> --help' for task-specific options.", file=stream)
+    print("Available tasks:\n  " + "\n  ".join(sorted(ALL_TASKS)), file=stream)
+
+
+def main() -> None:
+    """调用 SuperMimic 训练入口，任务模式由配置分发表解析。"""
+
+    if len(sys.argv) == 1 or sys.argv[1] in {"-h", "--help"}:
+        _print_help(sys.stdout)
+        return
+    task_id = sys.argv[1]
+    from src.tasks.locomotion.go2_supermimic.cli import train_main
+
+    train_main(task_id, sys.argv[2:])
+
+
+if __name__ == "__main__":
+    main()

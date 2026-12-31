@@ -206,7 +206,7 @@ SETTINGS = dict(
 )
 
 
-def fit(name, data, reference, steps=None):
+def fit(name, data, reference, steps=None, *, cold=False):
     """Use CPU tensors and split by prefix. Return the best calibrated gate and history."""
     if name not in ("take", "back"):
         raise ValueError(name)
@@ -243,10 +243,12 @@ def fit(name, data, reference, steps=None):
             features = ((x - gate.center) / gate.spread).clamp(-6.0, 6.0)
             net = gate.body
     levels = (0, 2, 4) if name == "take" else (3, 5)
-    groups = [
-        dict(params=net[k].parameters(), lr=lr)
-        for k, lr in zip(levels, SETTINGS["lr_" + name])
-    ]
+    rates = SETTINGS["lr_" + name]
+    if cold and name == "back":
+        levels = (0, 3, 5)
+        rates = [0.0003, *rates]
+        net[0].requires_grad_(True)
+    groups = [dict(params=net[k].parameters(), lr=lr) for k, lr in zip(levels, rates)]
     old = [copy.deepcopy(net[k]).requires_grad_(False) for k in levels]
     opt = torch.optim.Adam(groups)
     train, _, wt = weights(split, uid, w, "train")

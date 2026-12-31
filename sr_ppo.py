@@ -48,9 +48,14 @@ class PPO:
             hidden2=list(act.net[2].parameters()),
             hidden4=list(act.net[4].parameters()),
         )
+        self.scales = SCALES.copy()
+        if cfg.get("train_encoder", False):
+            act.net[0].requires_grad_(True)
+            self.groups["encoder"] = list(act.net[0].parameters())
+            self.scales["encoder"] = 0.1
         self.optpi = torch.optim.Adam(
             [
-                {"params": params, "lr": self.lr * SCALES[key]}
+                {"params": params, "lr": self.lr * self.scales[key]}
                 for key, params in self.groups.items()
             ]
         )
@@ -149,7 +154,11 @@ class PPO:
         stats = []
         logaux = []
         teach_coef = LEARN["teacher_weight"] * min(
-            1.0, 0.15 + 0.85 * (iteration - 7000) / LEARN["teacher_ramp"]
+            1.0,
+            0.15
+            + 0.85
+            * (max(0, iteration - self.cfg.get("teacher_origin", 7000)))
+            / LEARN["teacher_ramp"],
         )
         progress = min(1.0, iteration / 1800)
         # Preserve the SR-1500 exploration range initially, then reduce the upper envelope.
@@ -160,7 +169,7 @@ class PPO:
         anchor = self.l0
         rates = {}
         for group, (key, mult) in zip(
-            self.optpi.param_groups, SCALES.items(), strict=True
+            self.optpi.param_groups, self.scales.items(), strict=True
         ):
             group["lr"] = self.lr * mult
             rates["lr_" + key] = group["lr"]
@@ -256,7 +265,7 @@ class PPO:
         keys = "actor_loss critic_loss kl clipfrac pi_norm v_norm std stdmin stdmax reward_with_timeout value boundaries failures explained mean_action_rms".split()
         extra = torch.stack(logaux).mean(0).detach().cpu().tolist()
         assert np.isfinite(extra).all()
-        if self.actor.net[0].weight.grad is not None:
+        if "encoder" not in self.groups and self.actor.net[0].weight.grad is not None:
             raise AssertionError("frozen layer")
         for name, params in self.groups.items():
             assert all(p.grad is not None for p in params)

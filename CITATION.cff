@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "Please cite the repository and the relevant upstream methods when using this work."
+title: "Quadruped SC + SR: Locomotion, Recovery and Bidirectional Switching"
+authors:
+  - name: "YCCC-xcy"
+repository-code: "https://github.com/YCCC-xcy/quadruped-sc-sr"
+version: "0.2.0"
+date-released: "2026-12-31"
+type: software
